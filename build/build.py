@@ -1,0 +1,344 @@
+"""Generate the static jwlower.ca site (shared header/footer, per-page SEO)."""
+import json
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent.parent  # the repo root: pages are written next to this build/ folder
+SITE = "https://jwlower.ca"
+EMAIL = "hello@jwlower.ca"
+FORM_ENDPOINT = "https://formspree.io/f/xoewkbvv"  # Formspree form; set to "" to fall back to opening an email
+NAV = [("", "Home"), ("consulting/", "Consulting"), ("tutoring/", "Tutoring"),
+       ("writing/", "Writing"), ("about/", "About")]
+
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
+         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+         '<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">')
+
+PERSON = {
+    "@type": "Person", "@id": f"{SITE}/#jacob", "name": "Jacob Lower", "alternateName": "Jacob W. Lower", "url": SITE,
+    "jobTitle": "Software Developer, Applied Machine Learning",
+    "worksFor": {"@type": "Organization", "name": "Archipelago Marine Research"},
+    "knowsAbout": ["Data analytics", "Data mining", "Machine learning", "Computer vision", "Signals and systems",
+                   "Python", "Engineering mathematics", "Research and development funding"],
+    "address": {"@type": "PostalAddress", "addressLocality": "Victoria",
+                "addressRegion": "BC", "addressCountry": "CA"},
+    "sameAs": ["https://www.linkedin.com/in/jacob-lower-7850ba177/", "https://github.com/jwlower", "https://orcid.org/0009-0001-2280-5809", "https://scholar.google.com/citations?user=PVTHdBIAAAAJ"], "identifier": {"@type": "PropertyValue", "propertyID": "ORCID", "value": "0009-0001-2280-5809"}, "alumniOf": {"@type": "CollegeOrUniversity", "name": "University of Victoria"}, "image": f"{SITE}/img/jacob.jpg",
+}
+
+
+def page(path, title, desc, body, schema, search):
+    depth = path.count("/")
+    up = "../" * depth
+    nav = "".join(
+        f'<a href="{up}{href}"{" aria-current=page" if href == path else ""}>{label}</a>'
+        for href, label in NAV)
+    canonical = f"{SITE}/{path}"
+    ld = json.dumps({"@context": "https://schema.org", "@graph": schema}, indent=1)
+    html = f"""<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1c1c1c">
+<title>{title}</title>
+<meta name="claude:search" content="{search}">
+<meta name="description" content="{desc}">
+<link rel="canonical" href="{canonical}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{canonical}">
+<meta name="geo.region" content="CA-BC">
+<meta name="geo.placename" content="Victoria">
+{FONTS}
+<link rel="stylesheet" href="{up}styles.css">
+<script type="application/ld+json">
+{ld}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="{up}">JW LOWER</a><nav>{nav}</nav></div></header>
+{body.replace("{up}", up)}
+{contact(up)}
+<script src="{up}site.js"></script>
+</body>
+</html>
+"""
+    f = OUT / path / "index.html"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(html, encoding="utf-8")
+
+
+def contact(up):
+    return f"""<section class="contact" id="contact"><div class="wrap">
+<div class="grid2">
+<div>
+<h2>Get in touch</h2>
+<p class="lead">Tutoring question or a project idea? Tell me what you're working on and when you need it.</p>
+<ul class="direct">
+<li>Email: <a href="mailto:{EMAIL}">{EMAIL}</a></li>
+<li>LinkedIn: <a href="https://www.linkedin.com/in/jacob-lower-7850ba177/">linkedin.com/in/jacob-lower</a></li>
+<li>GitHub: <a href="https://github.com/jwlower">github.com/jwlower</a></li>
+<li>ORCID: <a href="https://orcid.org/0009-0001-2280-5809">0009-0001-2280-5809</a></li>
+<li>Google Scholar: <a href="https://scholar.google.com/citations?user=PVTHdBIAAAAJ">Jacob Lower</a></li>
+</ul>
+</div>
+<form class="ask" data-email="{EMAIL}" action="{FORM_ENDPOINT}" method="POST">
+<label>Your name<input id="f-name" name="name" required autocomplete="name"></label>
+<label>Your email<input id="f-email" name="email" type="email" required autocomplete="email" inputmode="email"></label>
+<label>I'm interested in<select id="f-kind" name="interest"><option>Tutoring</option><option>Consulting or a workshop</option><option>Something else</option></select></label>
+<label>Course, company or project<input id="f-topic" name="topic"></label>
+<label>What do you need?<textarea id="f-msg" name="message" required></textarea></label>
+<input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<button class="btn" type="submit">Send message</button>
+<p class="sent" role="status" hidden></p>
+</form>
+</div>
+<footer><span>Jacob Lower · Victoria, BC · <a href="https://github.com/jwlower/jwlower-site">Built in the open: view the source</a></span><nav><a href="{up}consulting/">Consulting</a><a href="{up}tutoring/">Tutoring</a><a href="{up}writing/">Writing</a><a href="{up}about/">About</a></nav></footer>
+</div></section>"""
+
+
+
+
+
+
+
+
+
+from hero_art import data_svg, wave_svg
+DATA_SVG = data_svg()
+WAVE_SVG = wave_svg()
+
+
+def cards(items):
+    out = []
+    for it in items:
+        tags = "".join(f"<li>{t}</li>" for t in it.get("tags", []))
+        more = f'<a class="more" href="{it["href"]}">{it["link"]}</a>' if it.get("href") else ""
+        out.append(f'<article class="card"><h3>{it["t"]}</h3><p>{it["d"]}</p>'
+                   f'{"<ul class=tags>" + tags + "</ul>" if tags else ""}{more}</article>')
+    return f'<p class="swipe-hint" aria-hidden="true">SWIPE &gt;&gt;</p><div class="grid">{"".join(out)}</div>'
+
+
+def steps(items):
+    return '<ol class="steps">' + "".join(f"<li><h3>{t}</h3><p>{d}</p></li>" for t, d in items) + "</ol>"
+
+
+# ---------------- Home ----------------
+home = f"""<section class="hero"><div class="wrap">
+<div>
+<h1>Your data already knows the answer. I help you find it.</h1>
+<p>You're sitting on video, images and logs you never look at. I build the computer vision and data mining that turns them into counts, trends and answers you can act on. I also tutor the math and code behind it.</p>
+<div class="cta"><a class="btn" href="{{up}}consulting/">Work with me</a><a class="btn ghost" href="{{up}}tutoring/">Learn with me</a></div>
+</div>
+{DATA_SVG}
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Two ways I can help</h2>
+<p class="lead">The same skills, pointed at different problems.</p>
+<div class="grid">
+<a class="door" href="{{up}}consulting/"><small>For teams</small><h3>Consulting and workshops</h3><p>Data analytics, computer vision and machine learning for small businesses: data audits, prototypes and pipelines that keep running after I leave.</p></a>
+<a class="door" href="{{up}}tutoring/"><small>For students</small><h3>Tutoring</h3><p>One-on-one help with signals and systems, engineering math and Python, online or on campus in Victoria.</p></a>
+</div>
+</div></section>
+<section class="band tint"><div class="wrap split">
+<div><img class="portrait" src="{{up}}img/jacob.jpg" alt="Jacob Lower" width="480" height="600" onerror="this.remove()" loading="lazy">
+<h2>About me</h2><p class="lead" style="margin-bottom:20px">Software developer building computer vision and data pipelines that run on messy, real-world video.</p>
+<p>I have a computer science degree from the University of Victoria with a focus on computer vision, and I've co-authored peer-reviewed research with UVic computer vision researchers. I also coordinate co-op students and mentor junior developers.</p>
+<a class="more" href="{{up}}about/">More about me</a></div>
+<ul class="creds"><li><strong>Machine learning in production</strong><span>Computer vision and data pipelines on real-world data</span></li><li><strong>R&amp;D project management</strong><span>Work packages on IRAP and NSERC Alliance projects</span></li><li><strong>Teaching</strong><span>Tutoring, co-op coordination and mentoring</span></li></ul>
+</div></section>"""
+
+page("", "Jacob Lower | Data and Computer Vision Consulting, STEM Tutoring | Victoria",
+     "Your data already knows the answer. Jacob Lower is a data analytics and computer vision consultant in Victoria, BC, offering machine learning for small business plus math and Python tutoring.",
+     home, [PERSON, {"@type": "WebSite", "url": SITE, "name": "Jacob Lower", "publisher": {"@id": f"{SITE}/#jacob"}}],
+     "Home page of a personal website for a machine learning developer in Victoria, BC. Visitors choose between consulting and tutoring services, read a short bio and get in touch. Deep teal design with raw video and data points flowing into gold bars.")
+
+# ---------------- Consulting ----------------
+services = [
+    {"t": "Data audit", "d": "A fixed-price look at the data you already collect: video, images, logs, sensors or spreadsheets. You get a short, plain-language report on what it can tell you, what it can't, and what's worth building first.", "tags": ["Fixed price", "Feasibility", "Roadmap"]},
+    {"t": "Computer vision prototypes", "d": "Detect, count, track or measure things in your camera footage or images. Built and tested on your data, not a demo dataset, in a few weeks.", "tags": ["Object detection", "Tracking", "Video", "PyTorch"]},
+    {"t": "Data mining and analytics", "d": "Find the patterns, outliers and trends hiding in your records, then turn them into dashboards and reports people actually use.", "tags": ["Python", "pandas", "SQL", "Dashboards"]},
+    {"t": "Pipeline to production", "d": "Take a promising prototype or a pile of scripts and make it reliable: automated, monitored, documented and running in the cloud.", "tags": ["Azure", "Automation", "MLOps"]},
+    {"t": "Team workshops", "d": "Half-day and full-day hands-on training for engineers and analysts: Python for data, practical machine learning, and computer vision basics.", "tags": ["Python", "ML", "Computer vision"]},
+    {"t": "R&D funding plans", "d": "Help shaping a technical project into something funders understand: work packages, milestones and risks for programs like IRAP, NSERC Alliance and Mitacs.", "tags": ["IRAP", "NSERC", "Mitacs"]},
+]
+consult = f"""<section class="hero"><div class="wrap">
+<div>
+<h1>Your data already knows the answer. I help you find it.</h1>
+<p>Data analytics, computer vision and machine learning consulting for small businesses and teams in Victoria, BC and online. Sit down with me and your data, and we'll find the answers already hiding in it.</p>
+<div class="cta"><a class="btn" href="#contact">Book a 30-minute intro call</a></div>
+</div>
+{DATA_SVG}
+</div></section>
+<section class="band"><div class="wrap">
+<h2>What I do</h2>
+<p class="lead">Start with a data audit, or jump straight to the piece you need.</p>
+{cards(services)}
+</div></section>
+<section class="band tint"><div class="wrap">
+<h2>Start by showing me your data</h2>
+<p class="lead">The best ideas come from sitting down with your actual data, not a slide deck. In a first session we open up what you have together, and I'll tell you what's in it, what's possible, and what's worth doing first.</p>
+<p class="swipe-hint" aria-hidden="true">SWIPE &gt;&gt;</p><div class="grid">
+<article class="card"><h3>Data analytics consultant</h3><p>Clean up scattered spreadsheets, databases and logs, find the patterns and outliers, and turn them into dashboards and reports your team actually uses.</p></article>
+<article class="card"><h3>Computer vision consultant</h3><p>Count, detect, track and measure things in camera footage and images, from production lines and farms to job sites and field cameras.</p></article>
+<article class="card"><h3>Machine learning for small business</h3><p>Practical, right-sized machine learning without a data science team: forecasting, classification and automation that pays for itself.</p></article>
+</div>
+</div></section>
+<section class="band dark"><div class="wrap">
+<h2>How a project runs</h2>
+<p class="lead">Every engagement starts small and earns the next step.</p>
+{steps([("Show me your data", "Thirty minutes, free. Bring a sample of your data and we look at it together: what it holds and what success looks like."), ("Scope", "A short written plan with options, effort and cost, so you can decide with real numbers."), ("Prototype", "A working first version on your data, with weekly check-ins instead of a big reveal."), ("Hand-off", "Clean code, documentation and a walkthrough, so your team owns the result.")])}
+</div></section>
+<section class="band"><div class="wrap split">
+<div><h2>Who I work with</h2><p class="lead" style="margin-bottom:18px">Small and mid-sized businesses, manufacturers, agriculture and environmental groups, startups and university research teams.</p>
+<p>I'm a full-time developer, so I take on a few projects at a time and give each one proper attention. I don't take work in fisheries electronic monitoring.</p></div>
+<ul class="creds"><li><strong>Shipped, not theoretical</strong><span>I build production computer vision and data pipelines on messy real-world data</span></li><li><strong>Research fluent</strong><span>Comfortable working alongside university teams and papers</span></li><li><strong>Funding aware</strong><span>Experience on IRAP and NSERC Alliance projects</span></li></ul>
+</div></section>"""
+
+page("consulting/", "Data Analytics and Computer Vision Consultant, Victoria BC | Jacob Lower",
+     "Data analytics consultant, computer vision consultant and machine learning for small business in Victoria, BC. Data audits, vision prototypes, production pipelines and team workshops.",
+     consult, [PERSON, {"@type": "ProfessionalService", "name": "Jacob Lower, Data Analytics, Computer Vision and Machine Learning Consulting",
+                         "url": f"{SITE}/consulting/", "founder": {"@id": f"{SITE}/#jacob"},
+                         "areaServed": [{"@type": "City", "name": "Victoria, BC"}, {"@type": "AdministrativeArea", "name": "British Columbia"}],
+                         "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Consulting services",
+                                             "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": s["t"], "description": s["d"]}} for s in services]}}],
+     "Consulting page for a computer vision and AI consultant in Victoria, BC. Visitors read about data audits, vision prototypes, data mining, production pipelines, workshops and funding help, see how an engagement runs and book an intro call. Shows raw data flowing into gold bars.")
+
+# ---------------- Tutoring ----------------
+subjects = [
+    {"t": "Signals and systems", "d": "Convolution, Fourier series and transforms, Laplace and z-transforms, sampling, filters and frequency response.", "tags": ["Fourier", "Laplace", "z-transform", "Sampling"]},
+    {"t": "Engineering math", "d": "The first- and second-year math everything else is built on, taught with engineering examples that make it stick.", "tags": ["Calculus", "Linear algebra", "Differential equations", "Probability"]},
+    {"t": "Python, data and ML", "d": "From your first program to NumPy, data analysis and machine learning projects that actually run.", "tags": ["Python", "NumPy", "pandas", "scikit-learn", "PyTorch"]},
+]
+rates = [("Single session", "$90", "/ hour", "Pay as you go. Good for a tough assignment or one confusing topic.", False),
+         ("Exam prep pack", "$340", "/ 4 hours", "Diagnostic, a study plan and four focused sessions before your midterm or final.", True),
+         ("Term support", "$80", "/ hour", "A weekly session all term, booked in blocks of 8 or more.", False)]
+faqs = [("Do you tutor online or in person?", "Both. Online sessions run over Zoom or Google Meet with a shared whiteboard. In-person sessions are at UVic or a quiet spot in Victoria."),
+        ("Which students do you work with?", "Mostly university engineering, computer science and math students, plus senior high school students heading into those programs."),
+        ("What should I bring to the first session?", "Your course outline, recent assignments or exams, and the topics that feel shakiest. I'll start with a short diagnostic."),
+        ("How do I pay?", "By e-transfer after each session, or up front for a package.")]
+rate_html = "".join(f'<div class="rate{" pick" if p else ""}"><h3>{t}</h3><div class="price">{pr} <small>{u}</small></div><p>{d}</p></div>' for t, pr, u, d, p in rates)
+faq_html = "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in faqs)
+tutor = f"""<section class="hero"><div class="wrap">
+<div>
+<h1>Signals and systems, math and Python tutoring in Victoria.</h1>
+<p>One-on-one help from a developer who uses this material every day to build machine learning. For UVic, Camosun and online university students, plus senior high school.</p>
+<div class="cta"><a class="btn" href="#contact">Book a session</a><a class="btn ghost" href="#rates">See rates</a></div>
+</div>
+{WAVE_SVG}
+</div></section>
+<section class="band"><div class="wrap">
+<h2>What I teach</h2>
+<p class="lead">Built around your course, your notes and your next deadline.</p>
+{cards(subjects)}
+</div></section>
+<section class="band dark"><div class="wrap">
+<h2>How sessions work</h2>
+<p class="lead">Intuition first, formula second, practice that sticks.</p>
+{steps([("Quick diagnostic", "A few targeted questions to find exactly where things stop making sense."), ("A plan for your course", "A short lesson plan and practice set around your syllabus and deadlines."), ("Work it through together", "We solve problems live and talk through why each step works."), ("Practice that sticks", "You leave with worked solutions and a few problems to try before next time.")])}
+</div></section>
+<section class="band" id="rates"><div class="wrap">
+<h2>Rates</h2>
+<p class="lead">Prices in Canadian dollars.</p>
+<div class="rates">{rate_html}</div>
+<p class="note">Not sure which option fits? Send me your course and deadline and I'll suggest one.</p>
+</div></section>
+<section class="band tint faq"><div class="wrap">
+<h2>Questions</h2>
+<div style="margin-top:20px">{faq_html}</div>
+</div></section>"""
+
+page("tutoring/", "Signals and Systems, Math and Python Tutor in Victoria, BC | Jacob Lower",
+     "One-on-one tutoring in Victoria, BC and online: signals and systems, engineering math (calculus, linear algebra, differential equations) and Python for UVic, Camosun and university students.",
+     tutor, [PERSON,
+             {"@type": "Service", "serviceType": "Tutoring", "name": "STEM tutoring in Victoria, BC",
+              "provider": {"@id": f"{SITE}/#jacob"},
+              "areaServed": {"@type": "City", "name": "Victoria, BC"},
+              "offers": [{"@type": "Offer", "name": t, "price": pr.strip("$"), "priceCurrency": "CAD"} for t, pr, u, d, p in rates]},
+             {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faqs]}],
+     "Tutoring page for a signals and systems, engineering math and Python tutor in Victoria, BC. Visitors see subjects, how sessions work, rates and answers to common questions, then book a session.")
+
+# ---------------- Writing ----------------
+planned = [("Signals and systems", "Why the Fourier transform finally made sense", "The picture that turns a page of integrals into something you can see."),
+           ("Consulting", "How to scope a computer vision proof of concept", "Questions to answer before anyone trains a model."),
+           ("R&D funding", "What makes a technical project fundable", "Turning a good idea into work packages, milestones and risks.")]
+writing = f"""<section class="hero solo"><div class="wrap"><div>
+<h1>Writing</h1>
+<p>Notes on machine learning, signal processing, teaching, and turning technical ideas into real projects.</p>
+</div></div></section>
+<section class="band"><div class="wrap">
+<h2>Coming soon</h2>
+<p class="lead">The first posts on the way.</p>
+<ul class="posts">{"".join(f"<li><small>{c}</small><h3>{t}</h3><p>{d}</p></li>" for c, t, d in planned)}</ul>
+</div></section>"""
+page("writing/", "Writing on Machine Learning, Signals and Teaching | Jacob Lower",
+     "Articles by Jacob Lower on machine learning, computer vision, signal processing, R&D funding and teaching engineering math.",
+     writing, [PERSON, {"@type": "Blog", "name": "Jacob Lower: Writing", "url": f"{SITE}/writing/", "author": {"@id": f"{SITE}/#jacob"}}],
+     "Writing index for a machine learning developer's personal site, listing upcoming articles on the Fourier transform, scoping computer vision projects and research funding.")
+
+# ---------------- About ----------------
+about = f"""<section class="hero solo"><div class="wrap"><div>
+<h1>About Jacob</h1>
+<p>Software developer, machine learning builder and tutor in Victoria, BC.</p>
+</div></div></section>
+<section class="band"><div class="wrap split">
+<div>
+<img class="portrait" src="{{up}}img/jacob.jpg" alt="Jacob Lower" width="480" height="600" onerror="this.remove()">
+<h2>What I do</h2>
+<p class="lead" style="margin-bottom:18px">I'm a software developer at Archipelago Marine Research, where I build AI that reviews fishing-vessel video for fisheries monitoring.</p>
+<p>That work sits where my interests meet: computer vision, signal processing, statistics, and the ocean. I work alongside UVic computer vision researchers and have co-authored three peer-reviewed papers with them, at CRV 2025, ICPR 2026 and an ECCV 2026 workshop. I also help manage work packages on our IRAP and NSERC Alliance projects.</p>
+<p>Outside the code I coordinate co-op students, mentor junior developers and tutor university students in signals and systems, math and Python.</p>
+<p>When I'm not at a keyboard I'm usually hiking or hunting mushrooms somewhere on the island.</p>
+</div>
+<ul class="creds">
+<li><strong>B.Sc. Computer Science, focus on computer vision</strong><span>Plus earlier cyber security certifications</span></li>
+<li><strong>Machine learning in production</strong><span>Computer vision for electronic monitoring</span></li>
+<li><strong>Research collaboration</strong><span>Industry co-author with UVic engineering researchers</span></li>
+<li><strong>Funded R&amp;D</strong><span>IRAP and NSERC Alliance work packages</span></li>
+<li><strong>Teaching and mentoring</strong><span>Tutoring, co-op coordination, junior developers</span></li>
+</ul>
+</div></section>
+<section class="band tint"><div class="wrap">
+<h2>Research and talks</h2>
+<p class="lead">Peer-reviewed work and speaking, from my collaboration with the University of Victoria Computer Vision Lab. Full list on <a href="https://orcid.org/0009-0001-2280-5809">ORCID</a> and <a href="https://scholar.google.com/citations?user=PVTHdBIAAAAJ">Google Scholar</a>.</p>
+<p class="swipe-hint" aria-hidden="true">SWIPE &gt;&gt;</p><div class="grid">
+<article class="card"><h3>Error-Aware Reviewer Guidance for AI-Assisted Fisheries Electronic Monitoring</h3>
+<p>Ali Soltaninezhad, Melissa Cote, Alejandro Rico Espinosa, Tunai Porto Marques, Alexandra Branzan Albu, <strong>Jacob W. Lower</strong>. 2nd Workshop on Marine Vision, ECCV 2026 (oral presentation). To appear in the ECCV 2026 Workshop Proceedings, Springer.</p>
+<a class="more" href="https://vap.aau.dk/marinevision/papers/">Workshop paper list</a></article>
+<article class="card"><h3>Quilting-Based Image Pre-processing for Commercial Ground Hook and Line Fishing Imagery Classification</h3>
+<p>Alejandro Rico Espinosa, Melissa Cote, Ali Soltaninezhad, Tunai Porto Marques, Alexandra Branzan Albu, Vanesa Diaz Gimeno, <strong>Jacob W. Lower</strong>, Robin Prussin. 28th International Conference on Pattern Recognition (ICPR 2026), Lyon. Pattern Recognition, Lecture Notes in Computer Science, Springer, pp. 16 to 32.</p>
+<a class="more" href="https://doi.org/10.1007/978-3-032-31666-0_2">Read the paper (DOI)</a></article>
+<article class="card"><h3>TrapCounter: Integrating Detection, Tracking and Optical Flow for the Automatic Counting of Active Fishing Traps</h3>
+<p>Ali Soltaninezhad, Melissa Cote, Alejandro Rico Espinosa, Tunai Porto Marques, Alexandra Branzan Albu, Justin Paetkau, Vanessa Diaz, <strong>Jacob Lower</strong>. Proceedings of the 22nd Conference on Robots and Vision (CRV 2025). Counts active traps in sablefish electronic monitoring video and released the public DTCFT dataset.</p>
+<a class="more" href="https://doi.org/10.21428/d82e957c.1f26ea11">Read the paper (DOI)</a></article>
+<article class="card"><h3>Guest talk: computer vision in fisheries electronic monitoring</h3>
+<p>University of Victoria. How video review works in modern electronic monitoring, and examples from the UVic and Archipelago research collaboration.</p></article>
+</div>
+</div></section>"""
+page("about/", "About Jacob Lower | ML Developer and Tutor in Victoria, BC",
+     "Jacob Lower is a software developer in Victoria, BC building computer vision for fisheries monitoring, co-author of CRV 2025, ICPR 2026 and ECCV 2026 workshop papers with UVic researchers, and a STEM tutor.",
+     about, [PERSON, {"@type": "ProfilePage", "url": f"{SITE}/about/", "mainEntity": {"@id": f"{SITE}/#jacob"}},
+             {"@type": "ScholarlyArticle", "headline": "Error-Aware Reviewer Guidance for AI-Assisted Fisheries Electronic Monitoring",
+              "author": [{"@type": "Person", "name": n} for n in ["Ali Soltaninezhad", "Melissa Cote", "Alejandro Rico Espinosa", "Tunai Porto Marques", "Alexandra Branzan Albu"]] + [{"@id": f"{SITE}/#jacob"}],
+              "datePublished": "2026", "isPartOf": {"@type": "PublicationEvent", "name": "2nd Workshop on Marine Vision, ECCV 2026"},
+              "publisher": {"@type": "Organization", "name": "Springer"}, "url": "https://vap.aau.dk/marinevision/papers/"},
+             {"@type": "ScholarlyArticle", "headline": "TrapCounter: Integrating Detection, Tracking and Optical Flow for the Automatic Counting of Active Fishing Traps",
+              "author": [{"@type": "Person", "name": n} for n in ["Ali Soltaninezhad", "Melissa Cote", "Alejandro Rico Espinosa", "Tunai Porto Marques", "Alexandra Branzan Albu", "Justin Paetkau", "Vanessa Diaz"]] + [{"@id": f"{SITE}/#jacob"}],
+              "datePublished": "2025-05-27", "isPartOf": {"@type": "PublicationEvent", "name": "22nd Conference on Robots and Vision (CRV 2025)"},
+              "identifier": "doi:10.21428/d82e957c.1f26ea11", "url": "https://doi.org/10.21428/d82e957c.1f26ea11"},
+             {"@type": "ScholarlyArticle", "headline": "Quilting-Based Image Pre-processing for Commercial Ground Hook and Line Fishing Imagery Classification",
+              "author": [{"@type": "Person", "name": n} for n in ["Alejandro Rico Espinosa", "Melissa Cote", "Ali Soltaninezhad", "Tunai Porto Marques", "Alexandra Branzan Albu", "Vanesa Diaz Gimeno"]] + [{"@id": f"{SITE}/#jacob"}, {"@type": "Person", "name": "Robin Prussin"}],
+              "datePublished": "2026-08-03", "isPartOf": {"@type": "PublicationEvent", "name": "28th International Conference on Pattern Recognition (ICPR 2026)"},
+              "publisher": {"@type": "Organization", "name": "Springer"}, "pagination": "16-32",
+              "identifier": "doi:10.1007/978-3-032-31666-0_2", "url": "https://doi.org/10.1007/978-3-032-31666-0_2"}],
+     "About page for a machine learning developer and tutor in Victoria, BC, covering his work in computer vision, research collaboration and teaching.")
+
+# ---------------- sitemap and robots ----------------
+# site.js and styles.css are hand-written static files in the repo root; this script only writes the pages.
+
+paths = ["", "consulting/", "tutoring/", "writing/", "about/"]
+(OUT / "sitemap.xml").write_text(
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + "".join(f"  <url><loc>{SITE}/{p}</loc></url>\n" for p in paths) + "</urlset>\n", encoding="utf-8")
+(OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+print("ok")

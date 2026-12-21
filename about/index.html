@@ -260,16 +260,18 @@
 <li>Google Scholar: <a href="https://scholar.google.com/citations?user=PVTHdBIAAAAJ">Jacob Lower</a></li>
 </ul>
 </div>
-<form class="ask" data-email="hello@jwlower.ca">
+<form class="ask" data-email="hello@jwlower.ca" action="https://formspree.io/f/xoewkbvv" method="POST">
 <label>Your name<input id="f-name" name="name" required autocomplete="name"></label>
-<label>I'm interested in<select id="f-kind" name="kind"><option>Tutoring</option><option>Consulting or a workshop</option><option>Something else</option></select></label>
+<label>Your email<input id="f-email" name="email" type="email" required autocomplete="email" inputmode="email"></label>
+<label>I'm interested in<select id="f-kind" name="interest"><option>Tutoring</option><option>Consulting or a workshop</option><option>Something else</option></select></label>
 <label>Course, company or project<input id="f-topic" name="topic"></label>
-<label>What do you need?<textarea id="f-msg" name="msg"></textarea></label>
-<button class="btn" type="submit">Email Jacob</button>
-<p class="sent" hidden></p>
+<label>What do you need?<textarea id="f-msg" name="message" required></textarea></label>
+<input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<button class="btn" type="submit">Send message</button>
+<p class="sent" role="status" hidden></p>
 </form>
 </div>
-<footer><span>Jacob Lower · Victoria, BC</span><nav><a href="../consulting/">Consulting</a><a href="../tutoring/">Tutoring</a><a href="../writing/">Writing</a><a href="../about/">About</a></nav></footer>
+<footer><span>Jacob Lower · Victoria, BC · <a href="https://github.com/jwlower/jwlower-site">Built in the open: view the source</a></span><nav><a href="../consulting/">Consulting</a><a href="../tutoring/">Tutoring</a><a href="../writing/">Writing</a><a href="../about/">About</a></nav></footer>
 </div></section>
 <script src="../site.js"></script>
 </body>
