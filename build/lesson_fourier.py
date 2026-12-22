@@ -5,21 +5,37 @@ The body is a raw string, so LaTeX is written with single backslashes.
 Figures are generated below and dropped in where the body says
 <!--FIG:name-->.
 """
+# How this file works: BODY (near the bottom) is the lesson plan as one long
+# HTML string. The five functions below draw its figures as SVG, a text format
+# for pictures, using nothing but math and string formatting. At the very end,
+# each <!--FIG:name--> placeholder in BODY is swapped for its finished drawing.
 import math
 
 # Pixel-theme colours
+# Colours as hex codes (#RRGGBB: red, green and blue, each from 00 to FF),
+# assigned five at a time with tuple unpacking.
 Y, B, INK, MUTE, GRID = "#FFD600", "#2B7FFF", "#F8F8F2", "#9a9a92", "#3a3a3a"
 FONT = 'font-family="Inter,sans-serif"'
 
 
+# A leading underscore in a name is a convention meaning "only meant for use
+# inside this file". _txt() writes one SVG <text> element. {x:.1f} is format
+# syntax for "show this number with one digit after the decimal point", which
+# keeps the SVG short. Default arguments (size=13 and so on) can be skipped.
 def _txt(x, y, s, size=13, fill=MUTE, anchor="middle"):
     return f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}" {FONT} font-size="{size}" fill="{fill}">{s}</text>'
 
 
+# _svg() wraps finished drawing parts in an <svg> element. The viewBox sets up
+# a coordinate grid w units wide and h units tall; the browser then scales the
+# whole drawing to fit the page. role="img" and aria-label give screen readers
+# a sentence describing the picture.
 def _svg(w, h, label, inner):
     return f'<svg class="figure" viewBox="0 0 {w} {h}" role="img" aria-label="{label}">{inner}</svg>'
 
 
+# _axes() draws an x axis and a y axis as thin rectangles, plus their labels.
+# pad is the empty margin around the plot. // is integer (floor) division.
 def _axes(w, h, pad, label_x, label_y):
     return (f'<rect x="{pad}" y="{h - pad}" width="{w - 2 * pad}" height="2" fill="{GRID}"/>'
             f'<rect x="{pad}" y="{pad // 2}" width="2" height="{h - pad - pad // 2}" fill="{GRID}"/>'
@@ -27,6 +43,11 @@ def _axes(w, h, pad, label_x, label_y):
             + _txt(pad + 8, pad // 2 + 12, label_y, anchor="start"))
 
 
+# The key trick in every figure: converting MATH coordinates into SCREEN
+# coordinates. sx turns a frequency k into an x position, and sy turns an
+# amplitude a into a y position. SVG's y axis points DOWN (y = 0 is the top),
+# so bigger amplitudes need SMALLER y values. That's why sy subtracts.
+# amps.get(k, 0.0) looks up k's amplitude, or gives 0.0 if k isn't in amps.
 def spectrum_svg():
     """Magnitude spectrum of sin(2 pi t) + 0.5 sin(2 pi 3t) + 0.25 sin(2 pi 7t)."""
     w, h, pad = 640, 260, 40
@@ -47,6 +68,11 @@ def spectrum_svg():
                 _axes(w, h, pad, "frequency (Hz)", "amplitude") + "".join(out))
 
 
+# A square wave's Fourier series is (4/pi) * (sin t + sin 3t / 3 + sin 5t / 5 + ...),
+# using only odd harmonics. range(1, 2 * terms, 2) produces exactly those odd
+# numbers: 1, 3, 5, ... We evaluate the sum at 801 points from 0 to 4*pi and
+# join them into one <polyline>, an SVG shape that connects points in order.
+# Notice how adding terms makes the curve hug the square shape more closely.
 def square_wave_svg():
     """Partial Fourier sums of a square wave: 1, 3 and 15 terms."""
     w, h, pad = 640, 300, 40
@@ -72,6 +98,10 @@ def square_wave_svg():
                 _axes(w, h - 20, pad, "t", "x(t)") + "".join(out))
 
 
+# X(w) = 2 sin(w) / w is the transform of a pulse of width 2. At w = 0 the
+# formula would divide by zero, so that one point uses the limit value, 2.
+# abs(om) < 1e-9 means "om is zero, allowing for tiny rounding errors".
+# Labels like &#960; are HTML character codes: 960 is the Greek letter pi.
 def sinc_svg():
     """X(w) = 2 sin(w)/w, the transform of a width-2 rectangular pulse."""
     w, h, pad = 640, 280, 36
@@ -97,6 +127,10 @@ def sinc_svg():
                 "".join(out))
 
 
+# An ideal low-pass filter keeps frequencies with |w| <= 4 (the shaded box)
+# and removes the rest. The input cos(2t) has spectral lines at +2 and -2,
+# inside the box, so they pass. cos(6t) has lines at +6 and -6, outside, so
+# they're crossed out. The red crosses are just two diagonal lines each.
 def lowpass_svg():
     """Ideal low-pass filter |w| <= 4 with input lines at +-2 (kept) and +-6 (removed)."""
     w, h, pad = 640, 270, 36
@@ -125,6 +159,10 @@ def lowpass_svg():
                 "".join(out))
 
 
+# The s-plane for the Laplace transform: the horizontal axis is sigma (growth
+# or decay) and the vertical axis is j*omega (frequency). The pole at s = -3 is
+# drawn as a cross, and the region of convergence, Re(s) > -3, is shaded.
+# Because that region includes the vertical axis, the Fourier transform exists.
 def splane_svg():
     """s-plane: pole at s = -3, ROC Re(s) > -3 shaded."""
     w, h = 640, 300
@@ -147,6 +185,11 @@ def splane_svg():
                 "".join(out))
 
 
+# The lesson plan itself. The r in front makes this a "raw string": Python
+# leaves backslashes alone, so LaTeX like \omega stays exactly as written
+# instead of being read as an escape sequence (in a normal string, \t means a
+# tab). The \( ... \) and $$ ... $$ markers are turned into equations in the
+# browser by KaTeX.
 BODY = r"""
 <p class="lede">This plan comes from real one-on-one sessions I've tutored for a second-year signals and systems course. The goal was never speed. It was getting a student from "I can sort of do the integral" to "I know which tool this problem wants, and I can say what the answer means." It's free to use, copy, and adapt. Every student detail has been taken out: the examples are textbook-standard, and the "student" is whoever is sitting across from you.</p>
 
@@ -425,6 +468,10 @@ print(np.allclose(np.sin(2*np.pi*7*t), -np.sin(2*np.pi*3*t)))   # True</code></p
 <p class="note">Free to use and adapt. If it helps you or your students, I'd love to hear about it. And if you'd like a session like this one-on-one, <a href="../../tutoring/">here's how tutoring works</a>.</p>
 """
 
+# Functions are values in Python, so they can be stored in a dictionary just
+# like numbers. Note there are no brackets after spectrum_svg and friends here:
+# we store the functions themselves, then call each one with _fn() in the loop,
+# replacing its placeholder with the finished SVG.
 FIGS = {"spectrum": spectrum_svg, "square": square_wave_svg, "sinc": sinc_svg,
         "lowpass": lowpass_svg, "splane": splane_svg}
 for _name, _fn in FIGS.items():

@@ -1,18 +1,65 @@
 """Generate the static jwlower.ca site (shared header/footer, per-page SEO)."""
+# =============================================================================
+# HOW THIS FILE WORKS (start here)
+# =============================================================================
+# This script is a "static site generator": a program whose output is a website.
+# Run it with:
+#
+#     python build/build.py
+#
+# and it builds every page of jwlower.ca as one long string of HTML, then saves
+# each page as an index.html file. There's no server, database or framework.
+# The web host (GitHub Pages) just hands those finished files to browsers.
+#
+# The file reads top to bottom like a recipe:
+#   1. Settings: the site's address, email, menu links and fonts.
+#   2. page(): ONE function that wraps any page's content in the shared header,
+#      search-engine tags and footer, then writes the file to disk.
+#   3. Small helpers (cards(), steps()) that turn Python lists into HTML.
+#   4. One section per page: Home, Consulting, Tutoring, Writing, About.
+#      Each builds a big HTML string and hands it to page().
+#   5. sitemap.xml and robots.txt, two small files for search engines.
+#
+# Python ideas you'll see over and over:
+#   - f-strings: f"Hello {name}" drops the value of the variable `name` into the
+#     text. Inside an f-string, {{ and }} print a literal { or }.
+#   - Triple quotes: """ ... """ make a string that can span many lines,
+#     which is perfect for chunks of HTML.
+#   - "".join(...): build a list of small strings, then glue them into one.
+#     "".join(["<li>a</li>", "<li>b</li>"]) gives "<li>a</li><li>b</li>".
+#   - List comprehensions: [f(x) for x in items] makes a new list by running
+#     f on every item. With round brackets inside join() it's the same idea.
+#
+# Try it: change some text below, run the script, and open index.html in your
+# browser. Then run `git diff` to see exactly which generated lines changed.
+# =============================================================================
 import json
 from pathlib import Path
 
+# ---------------- Settings ----------------
+# Path(__file__) is the location of this script (build/build.py). .resolve()
+# turns it into a full, absolute path, and each .parent goes up one folder,
+# so .parent.parent is the repository's root folder, where the pages live.
 OUT = Path(__file__).resolve().parent.parent  # the repo root: pages are written next to this build/ folder
 SITE = "https://jwlower.ca"
 EMAIL = "hello@jwlower.ca"
 FORM_ENDPOINT = "https://formspree.io/f/xoewkbvv"  # Formspree form; set to "" to fall back to opening an email
+# The menu. Each entry is a tuple (folder, label). Every page's menu is
+# generated from this one list, so adding a page to the menu is one line here.
 NAV = [("", "Home"), ("consulting/", "Consulting"), ("tutoring/", "Tutoring"),
        ("writing/", "Writing"), ("about/", "About")]
 
+# Tags that load the three web fonts from Google Fonts. Two string literals
+# written next to each other inside brackets are joined into one string by
+# Python, which is a handy way to split a long string over several lines.
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">')
 
+# A dictionary describing me in JSON-LD, a format that search engines read
+# (the vocabulary comes from schema.org). Visitors never see it: page() puts
+# it inside a <script type="application/ld+json"> tag. "@id" gives this entry
+# a name that other entries can point to, instead of repeating everything.
 PERSON = {
     "@type": "Person", "@id": f"{SITE}/#jacob", "name": "Jacob Lower", "alternateName": "Jacob W. Lower", "url": SITE,
     "jobTitle": "Software Developer, Applied Machine Learning",
@@ -24,14 +71,40 @@ PERSON = {
 }
 
 
+# ---------------- The shared page wrapper ----------------
+# page() is the heart of the build. Every page on the site goes through it.
+#   path       the page's folder: "" for the home page, "about/" for About.
+#   title      the text in the browser tab and in search results.
+#   desc       the one- or two-sentence summary search engines show.
+#   body       the page's own HTML (everything between header and contact form).
+#   schema     a list of JSON-LD dictionaries for search engines.
+#   search     a plain-language summary of the page, written into a <meta> tag.
+#   extra_head extra tags for <head>, such as the math library on math posts.
+#   og_type    "website" or "article", used by link previews on social media.
+# Parameters with "=" have default values, so callers can leave them out.
 def page(path, title, desc, body, schema, search, extra_head="", og_type="website"):
+    # Pages live in folders, so links have to climb back up to the site root.
+    # "writing/my-post/" contains two slashes, so it's two folders deep and its
+    # links need to start with "../../". "../" * 2 repeats the string twice.
     depth = path.count("/")
     up = "../" * depth
+    # Build the menu: one <a> link per NAV entry. The bit in the middle is a
+    # one-line if/else: on the page you're viewing, the link gets aria-current,
+    # which screen readers announce and styles.css underlines in yellow.
     nav = "".join(
         f'<a href="{up}{href}"{" aria-current=page" if href == path else ""}>{label}</a>'
         for href, label in NAV)
+    # The canonical URL is the one official address of this page, so search
+    # engines don't count jwlower.ca/about and jwlower.ca/about/ as two pages.
     canonical = f"{SITE}/{path}"
+    # json.dumps turns Python dictionaries and lists into JSON text. "@graph"
+    # lets one block hold several connected entries (me, the page, its offers).
     ld = json.dumps({"@context": "https://schema.org", "@graph": schema}, indent=1)
+    # The whole page as one f-string. {title}, {desc} and the rest are filled in
+    # from the arguments. Near the bottom, body.replace("{up}", up) swaps every
+    # {up} marker in the page content for the right number of "../", so links
+    # work no matter how deep the page sits. The <meta name="viewport"> line is
+    # what makes the site scale properly on phones.
     html = f"""<!DOCTYPE html>
 <html lang="en-CA">
 <head>
@@ -63,11 +136,23 @@ def page(path, title, desc, body, schema, search, extra_head="", og_type="websit
 </body>
 </html>
 """
+    # Path objects use / to join folder names. Each page is saved as index.html
+    # inside its own folder, which is why the address reads jwlower.ca/about/
+    # rather than jwlower.ca/about.html. mkdir(parents=True, exist_ok=True)
+    # creates the folder (and any missing parents) and doesn't complain if it
+    # already exists. write_text saves the string; UTF-8 keeps characters like
+    # the middle dot (·) intact.
     f = OUT / path / "index.html"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(html, encoding="utf-8")
 
 
+# The "Get in touch" section and footer, shared by every page. `up` is the
+# "../" prefix that page() worked out, so the footer links point to the right
+# place. The form sends messages through Formspree; site.js explains how.
+# The hidden "_gotcha" input is a honeypot: people never see it, but spam bots
+# fill in every field they find, so any message with that field filled in is
+# thrown away as spam.
 def contact(up):
     return f"""<section class="contact" id="contact"><div class="wrap">
 <div class="grid2">
@@ -104,12 +189,25 @@ def contact(up):
 
 
 
+# ---------------- Pictures and small helpers ----------------
+# The hero pictures are drawn by code in hero_art.py. Each function returns
+# an SVG drawing as a string. We call them once here and reuse the results.
+# (Imports usually go at the top of a file; these sit next to where they're
+# used so the file reads in order.)
 from hero_art import data_svg, wave_svg, diamonds_svg
 DATA_SVG = data_svg()
 DIAMONDS_SVG = diamonds_svg()
 WAVE_SVG = wave_svg()
 
 
+# cards() turns a list of dictionaries into a grid of HTML cards. Each dict
+# has a title "t", a description "d" and, optionally, "tags", "href" (a link
+# address) and "link" (the link's text).
+#   - it.get("tags", []) returns an empty list when a card has no tags,
+#     instead of crashing with a KeyError like it["tags"] would.
+#   - `A if condition else B` is Python's one-line if/else.
+# The "SWIPE >>" hint is hidden on big screens and shown on phones, where the
+# cards become a sideways-scrolling row (see the "phones" part of styles.css).
 def cards(items):
     out = []
     for it in items:
@@ -120,11 +218,19 @@ def cards(items):
     return f'<p class="swipe-hint" aria-hidden="true">SWIPE &gt;&gt;</p><div class="grid">{"".join(out)}</div>'
 
 
+# steps() takes (title, description) pairs and makes a numbered list. The
+# loop unpacks each pair straight into t and d. The 01, 02, 03 labels aren't
+# written here at all: a CSS counter in styles.css adds them.
 def steps(items):
     return '<ol class="steps">' + "".join(f"<li><h3>{t}</h3><p>{d}</p></li>" for t, d in items) + "</ol>"
 
 
 # ---------------- Home ----------------
+# Every page is built the same way: one big f-string of HTML, then a call to
+# page(). Notice {{up}} below: in an f-string, doubled braces print as single
+# braces, so the finished string still contains the marker {up}, which page()
+# replaces with the right "../" path. {DIAMONDS_SVG} with single braces, on
+# the other hand, is filled in right now with the drawing from hero_art.py.
 home = f"""<section class="hero"><div class="wrap">
 <div>
 <h1>Finding the diamonds in the rough.</h1>
@@ -149,12 +255,17 @@ home = f"""<section class="hero"><div class="wrap">
 <ul class="creds"><li><strong>Machine learning in production</strong><span>Computer vision and data pipelines on real-world data</span></li><li><strong>R&amp;D project management</strong><span>Work packages on IRAP and NSERC Alliance projects</span></li><li><strong>Teaching</strong><span>Tutoring, co-op coordination, and mentoring</span></li></ul>
 </div></section>"""
 
+# page(path, title, description, body, schema, search). The schema list holds
+# the search-engine entries for this page: PERSON plus a WebSite entry.
 page("", "Jacob Lower | Data and Computer Vision Consulting, STEM Tutoring | Victoria",
      "Your data already knows the answer. Jacob Lower is a data analytics and computer vision consultant in Victoria, BC, offering machine learning for small business plus computer science and math tutoring.",
      home, [PERSON, {"@type": "WebSite", "url": SITE, "name": "Jacob Lower", "publisher": {"@id": f"{SITE}/#jacob"}}],
      "Home page of a personal website for a machine learning developer in Victoria, BC. Visitors choose between consulting and tutoring services, read a short bio and get in touch. Deep teal design with raw video and data points flowing into gold bars.")
 
 # ---------------- Consulting ----------------
+# Data first, HTML second: the services live in a list of dictionaries. The
+# same list feeds the cards on the page AND the OfferCatalog in the search
+# data below, so the two can never disagree.
 services = [
     {"t": "Data audit", "d": "A fixed-price look at the data you already collect: video, images, logs, sensors, or spreadsheets. You get a short, plain-language report on what it can tell you, what it can't, and what's worth building first.", "tags": ["Fixed price", "Feasibility", "Roadmap"]},
     {"t": "Computer vision prototypes", "d": "Detect, count, track, or measure things in your camera footage or images. Built and tested on your data, not a demo dataset, in a few weeks.", "tags": ["Object detection", "Tracking", "Video", "PyTorch"]},
@@ -196,6 +307,8 @@ consult = f"""<section class="hero"><div class="wrap">
 <ul class="creds"><li><strong>Shipped, not theoretical</strong><span>I build production computer vision and data pipelines on messy, real-world data</span></li><li><strong>Research fluent</strong><span>Comfortable working alongside university teams and papers</span></li><li><strong>Funding aware</strong><span>Experience on IRAP and NSERC Alliance projects</span></li></ul>
 </div></section>"""
 
+# [... for s in services] builds one Offer entry per service, reusing the
+# same titles ("t") and descriptions ("d") the visitor sees.
 page("consulting/", "Data Analytics and Computer Vision Consultant, Victoria BC | Jacob Lower",
      "Data analytics consultant, computer vision consultant, and machine learning for small business in Victoria, BC. Data audits, vision prototypes, production pipelines, and team workshops.",
      consult, [PERSON, {"@type": "ProfessionalService", "name": "Jacob Lower, Data Analytics, Computer Vision and Machine Learning Consulting",
@@ -206,6 +319,9 @@ page("consulting/", "Data Analytics and Computer Vision Consultant, Victoria BC 
      "Consulting page for a computer vision and AI consultant in Victoria, BC. Visitors read about data audits, vision prototypes, data mining, production pipelines, workshops and funding help, see how an engagement runs and book an intro call. Shows raw data flowing into gold bars.")
 
 # ---------------- Tutoring ----------------
+# ---------------- Tutoring ----------------
+# Same pattern as the consulting services: a list of dicts that cards() turns
+# into HTML.
 subjects = [
     {"t": "Computer science", "d": "Programming and the essentials: your first programs, data structures, algorithms, and how a computer actually runs your code, including assembly for UVic CSC 230.", "tags": ["Programming", "Python", "Data structures", "Algorithms", "Assembly"]},
     {"t": "Math", "d": "The first- and second-year math everything else is built on, explained until it makes sense, not just memorised.", "tags": ["Calculus", "Linear algebra", "Differential equations", "Discrete math"]},
@@ -216,11 +332,18 @@ testimonials = [
     ("When I struggled with CSC 230 (Intro to Computer Architecture), it was pretty scary: low-level languages like Assembly require a lot of trial and error, and online resources weren't working for me. I spent hours in that lab... Our TA was great, but there was no time to slow down and explain the concepts I was missing. Jacob solved weeks of struggling with an enthusiastic conversation, and turned a scary course into an easy(ish) A.",
      "Ricky R.", "UVic student, CSC 230"),
 ]
+# Each testimonial is a tuple (quote, name, context). `for q, who, ctx in
+# testimonials` unpacks the three parts into three variables in one go.
 quote_html = "".join(f'<figure class="quote"><blockquote><p>{q}</p></blockquote><figcaption><strong>{who}</strong><span>{ctx}</span></figcaption></figure>' for q, who, ctx in testimonials)
+# Each rate is a tuple: (title, price, unit, description, highlighted?). The
+# last value is a boolean. When it's True, rate_html adds the class "pick",
+# and styles.css draws that card with a yellow border and a blue shadow.
 rates = [("Single session", "$50", "/ hour", "Pay as you go. Good for a tough assignment or one confusing topic.", False),
          ("Exam prep pack", "$180", "/ 4 hours", "Diagnostic, a study plan, and four focused sessions before your midterm or final.", True),
          ("Term support", "$45", "/ hour", "A weekly session all term. Steady progress instead of crisis mode.", False),
          ("Small group", "$25", "/ person / hour", "Two or three friends in the same course, studying together.", False)]
+# The questions become <details>/<summary> elements: a built-in HTML
+# accordion. Click the question and the answer opens, with no JavaScript.
 faqs = [("Do you tutor online or in person?", "Both. Online sessions run over Zoom or Google Meet with a shared whiteboard. In-person sessions are at UVic or a quiet spot in Victoria."),
         ("Which students do you work with?", "Mostly university engineering, computer science, and math students, plus senior high school students heading into those programs."),
         ("What should I bring to the first session?", "Your course outline, recent assignments or exams, and the topics that feel shakiest. I'll start with a short diagnostic."),
@@ -266,6 +389,9 @@ tutor = f"""<section class="hero"><div class="wrap">
 <div style="margin-top:20px">{faq_html}</div>
 </div></section>"""
 
+# pr.strip("$") removes the dollar sign, because search engines want the
+# price as a plain number ("50") with the currency given separately ("CAD").
+# The FAQPage entry lets Google show the questions right in search results.
 page("tutoring/", "Computer Science, Math, and Statistics Tutor in Victoria, BC | Jacob Lower",
      "One-on-one tutoring in Victoria, BC, and online: computer science and programming, math, statistics, and more, for UVic, Camosun, university, and senior high school students. From $50 an hour.",
      tutor, [PERSON,
@@ -277,20 +403,37 @@ page("tutoring/", "Computer Science, Math, and Statistics Tutor in Victoria, BC 
      "Tutoring page for a computer science, math and statistics tutor in Victoria, BC. Visitors see subjects, how sessions work, rates and answers to common questions, then book a session.")
 
 # ---------------- Writing ----------------
+# ---------------- Writing ----------------
+# The posts themselves live in posts.py as a list of dictionaries. Importing
+# `date as _date` renames it; the underscore is a hint that it's only used
+# inside this file.
 from posts import POSTS
 from datetime import date as _date
 
+# KaTeX is a JavaScript library that turns LaTeX (math written like
+# \omega^2) into nicely typeset equations in the browser. It's only added to
+# posts that need it ("math": True), so other pages stay light. `defer` means
+# "download now, but run after the page has finished loading". The onload
+# code tells KaTeX which symbols mark the start and end of an equation.
 KATEX = ('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">'
          '<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>'
          '<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" '
          'onload="renderMathInElement(document.querySelector(\'.prose\'),{delimiters:[{left:\'$$\',right:\'$$\',display:true},{left:\'\\\\(\',right:\'\\\\)\',display:false}]})"></script>')
 BUILT = "2026-12-21"  # when these posts were written up
 
+# Turns "2026-12-21" into "21 December 2026". fromisoformat reads the text as
+# a date, and strftime("%B %Y") formats it as the month name and year.
 def nice_date(iso):
     d = _date.fromisoformat(iso)
     return f"{d.day} {d.strftime('%B %Y')}"
 
+# sorted(..., key=..., reverse=True) puts the posts newest first.
+# key=lambda p: p["date"] means "sort by each post's date". A lambda is a tiny
+# one-line function without a name. Dates written as YYYY-MM-DD sort
+# correctly as plain text, which is one reason that format is so popular.
 posts = sorted(POSTS, key=lambda p: p["date"], reverse=True)
+# One page per post, saved at writing/<slug>/index.html. The "slug" is the
+# short, URL-friendly name for the post, like "fourier-transform-lesson-plan".
 for post in posts:
     is_talk = post["category"] == "Talk notes"
     when = f"Talk given {nice_date(post['date'])}" if is_talk else nice_date(post["date"])
@@ -304,6 +447,8 @@ for post in posts:
 {post["body"]}
 </div></section>
 </article>"""
+    # Search-engine data for the post. Dictionaries can grow after they're made:
+    # the if statements below add extra keys only for talks and free resources.
     schema = {"@type": "BlogPosting", "headline": post["title"], "description": post["summary"],
               "author": {"@id": f"{SITE}/#jacob"}, "datePublished": BUILT if is_talk else post["date"],
               "mainEntityOfPage": f"{SITE}/writing/{post['slug']}/", "articleSection": post["category"]}
@@ -316,6 +461,7 @@ for post in posts:
          [PERSON, schema], f"Blog post: {post['summary']}",
          extra_head=KATEX if post.get("math") else "", og_type="article")
 
+# Posts I plan to write, shown as a "Coming soon" list on the Writing page.
 planned = [("Consulting", "How to scope a computer vision proof of concept", "Questions to answer before anyone trains a model."),
            ("R&D funding", "What makes a technical project fundable", "Turning a good idea into work packages, milestones, and risks.")]
 post_items = "".join(
@@ -378,6 +524,10 @@ about = f"""<section class="hero solo"><div class="wrap"><div>
 <p>University of Victoria. How video review works in modern electronic monitoring, and examples from a UVic and industry research collaboration.</p></article>
 </div>
 </div></section>"""
+# ---------------- About (page call) ----------------
+# The papers appear twice: once as HTML for people (above) and once as
+# ScholarlyArticle entries for search engines (below). The author lists use
+# list concatenation: [ ...co-authors... ] + [ ...me... ] makes one list.
 page("about/", "About Jacob Lower | ML Developer and Tutor in Victoria, BC",
      "Jacob Lower is a software developer in Victoria, BC, building practical AI and computer vision for real-world problems, co-author of CRV 2025, ICPR 2026, and ECCV 2026 workshop papers with UVic researchers, and a STEM tutor.",
      about, [PERSON, {"@type": "ProfilePage", "url": f"{SITE}/about/", "mainEntity": {"@id": f"{SITE}/#jacob"}},
@@ -399,9 +549,13 @@ page("about/", "About Jacob Lower | ML Developer and Tutor in Victoria, BC",
 # ---------------- sitemap and robots ----------------
 # site.js and styles.css are hand-written static files in the repo root; this script only writes the pages.
 
+# sitemap.xml lists every page so search engines can find them all, and
+# robots.txt tells crawlers they're welcome and where the sitemap lives.
+# Both are plain text files built with ordinary string joining.
 paths = ["", "consulting/", "tutoring/", "writing/", "about/"] + [f"writing/{p['slug']}/" for p in posts]
 (OUT / "sitemap.xml").write_text(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + "".join(f"  <url><loc>{SITE}/{p}</loc></url>\n" for p in paths) + "</urlset>\n", encoding="utf-8")
 (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+# A tiny success message so you know the build finished without errors.
 print("ok")

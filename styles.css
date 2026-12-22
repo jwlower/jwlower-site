@@ -1,24 +1,87 @@
 /* Retro pixel theme: charcoal, electric blue, arcade yellow */
+/*
+   HOW TO READ THIS FILE
+   CSS is a list of rules. Each rule has a SELECTOR (which elements it applies
+   to) and a block of PROPERTY:value pairs (how they should look):
+
+       .card h3 { font-size: 22px }   means: every <h3> inside class="card"
+
+   A dot means a class (.card), a colon means a state or special case (:hover),
+   and two colons mean a "pseudo-element" that CSS adds itself (::before).
+   When two rules set the same property, the more specific selector wins, and
+   if they're equally specific, the one further down the file wins. That's the
+   "cascade" in Cascading Style Sheets.
+
+   This file is written compactly, one rule per line, so it stays short. Open
+   your browser's developer tools (F12, or right click and "Inspect") on any
+   page, click an element, and you'll see exactly which of these rules apply.
+
+   :root is the whole page. Names starting with -- are custom properties
+   (CSS variables). Define a colour once here, use it everywhere as
+   var(--yellow), and changing the palette is a one-line edit.
+*/
 :root{color-scheme:dark;--bg:#141414;--panel:#1c1c1c;--panel2:#222;--blue:#2B7FFF;--yellow:#FFD600;--ink:#F8F8F2;--soft:#c9c9c2;--mute:#9a9a92;--line:#333;
 --pixel:"Press Start 2P",ui-monospace,monospace;--head:"Space Grotesk",Inter,sans-serif}
+/*
+   * matches every element. box-sizing:border-box makes width include the
+   padding and border, so a 300px-wide box really is 300px wide. min-width:0
+   stops long words or wide pictures from stretching grid and flex layouts.
+*/
 *{box-sizing:border-box;min-width:0}
+/*
+   font: 16.5px/1.6 is shorthand for a 16.5 pixel font with a line height of
+   1.6 times the font size. The comma-separated fonts are fallbacks, tried in
+   order until one is available.
+*/
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:var(--head);font-weight:700;line-height:1.06;margin:0;letter-spacing:-.01em}
+/*
+   clamp(min, preferred, max) picks the preferred size but never goes outside
+   the limits. 5.4vw means 5.4% of the window's width, so headings shrink on
+   phones and grow on big screens without any media queries.
+*/
 h1{font-size:clamp(36px,5.4vw,58px)}
 h2{font-size:clamp(28px,4.2vw,42px)}
 a{color:inherit}
 a:hover{color:var(--yellow)}
+/*
+   When a link jumps to #contact, leave 76px of room at the top so the sticky
+   header doesn't cover the section's heading.
+*/
 html{scroll-padding-top:76px}
 ::selection{background:var(--yellow);color:#141414}
+/*
+   .wrap is the centred column every section's content sits in. margin:0 auto
+   centres a block that has a max-width.
+*/
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+/*
+   The pixel-style buttons. box-shadow:4px 4px 0 draws a copy of the button's
+   shape 4px right and 4px down with no blur (the last 0), which reads as a
+   hard, game-like shadow. transition animates changes smoothly over 0.08s.
+*/
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;background:var(--yellow);color:#141414;font-weight:700;text-decoration:none;border:0;font-size:16px;cursor:pointer;box-shadow:4px 4px 0 var(--blue);transition:transform .08s,box-shadow .08s}
+/*
+   @media(hover:hover) only applies on devices with a real mouse, so phones
+   don't get stuck in a hover state after a tap. On hover and click (:active)
+   the button slides into its shadow, which looks like it's being pressed.
+*/
 @media(hover:hover){.btn:hover{color:#141414;transform:translate(2px,2px);box-shadow:2px 2px 0 var(--blue)}}
 .btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--blue)}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--blue);box-shadow:none}
 .btn.ghost:hover{color:var(--yellow);border-color:var(--yellow);transform:none}
+/*
+   :focus-visible shows a thick yellow outline when someone moves through the
+   page with the keyboard (Tab key). Never remove focus outlines without a
+   replacement: keyboard users rely on them to see where they are.
+*/
 a:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 
 /* header */
+/*
+   position:sticky with top:0 keeps the header pinned to the top while you
+   scroll. z-index:5 keeps it drawn above the content scrolling underneath.
+*/
 .top{background:var(--panel);position:sticky;top:0;z-index:5;border-bottom:2px solid var(--blue)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px;flex-wrap:wrap}
 .top .brand{font-family:var(--pixel);font-size:14px;text-decoration:none;color:var(--yellow);letter-spacing:.02em}
@@ -29,12 +92,30 @@ a:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,se
 
 /* hero */
 .hero{padding:72px 0}
+/*
+   CSS Grid: two columns, text on the left and the picture on the right. fr
+   means "a fraction of the leftover space", so 1fr and 1.05fr split it almost
+   evenly. minmax(0, ...) lets a column shrink below its content's natural width.
+*/
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px;align-items:center}
 .hero.solo .wrap{grid-template-columns:minmax(0,1fr)}
+/*
+   ::before inserts content before the element. Here it adds the little blue
+   "Victoria, BC" label above every hero heading, without repeating it in the
+   HTML of every page.
+*/
 .hero h1::before{content:"Victoria, BC";display:block;font-family:var(--pixel);font-size:11px;color:var(--blue);letter-spacing:.04em;margin-bottom:22px;line-height:1.8}
 .hero p{color:var(--soft);font-size:18px;max-width:34em;margin:20px 0 30px}
 .hero .cta{display:flex;gap:14px;flex-wrap:wrap}
+/*
+   image-rendering:pixelated keeps the pixel art crisp instead of blurry when
+   the browser scales it up.
+*/
 .hero svg{width:100%;height:auto;display:block;background:var(--panel);border:2px solid var(--blue);image-rendering:pixelated}
+/*
+   A media query: these rules only apply when the window is 820px wide or
+   less. The two hero columns become one, so the picture moves under the text.
+*/
 @media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero{padding:44px 0 52px}}
 
 /* sections */
@@ -43,8 +124,17 @@ a:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,se
 .band.dark{background:var(--panel);border-top:2px solid var(--blue);border-bottom:2px solid var(--blue)}
 .band.dark .lead,.band.dark p{color:var(--soft)}
 .band h2{display:flex;align-items:flex-start;gap:14px}
+/*
+   The yellow square next to each section heading: an empty ::before box (content:"")
+   given a size, a colour and a hard blue shadow. No image file needed.
+*/
 .band h2::before{content:"";width:14px;height:14px;background:var(--yellow);box-shadow:4px 4px 0 var(--blue);flex:none;margin-top:.3em}
 .lead{color:var(--soft);font-size:18px;max-width:42em;margin:16px 0 34px}
+/*
+   A responsive grid with no media queries: auto-fit makes as many columns as
+   will fit, each at least 280px wide (or the full width, if that's smaller),
+   and 1fr shares out the leftover space.
+*/
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:24px}
 .card{background:var(--panel);border:2px solid var(--blue);padding:26px}
 .band.tint .card,.band.dark .card{background:var(--bg)}
@@ -60,6 +150,11 @@ a:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,se
 .door h3{font-size:28px;margin:12px 0 10px}
 .door p{color:var(--soft);margin:0}
 
+/*
+   CSS counters number the steps automatically. counter-reset starts a counter
+   called "step", each li bumps it with counter-increment, and ::before shows
+   it as "01", "02"... The Python build never writes those numbers.
+*/
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:22px;margin:0;padding:0;list-style:none;counter-reset:step}
 .steps li{border-top:4px solid var(--yellow);padding-top:16px;counter-increment:step}
 .steps li::before{content:"0" counter(step);font-family:var(--pixel);font-size:11px;color:var(--blue);display:block;margin-bottom:12px}
@@ -75,6 +170,11 @@ a:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,se
 .rate p{color:var(--soft);margin:0}
 .note{font-size:14px;color:var(--mute);margin-top:18px}
 
+/*
+   <details>/<summary> is HTML's built-in "click to open" element. These rules
+   hide the browser's default triangle and draw a pixel + instead, which turns
+   into - when the question is open ([open] matches an open <details>).
+*/
 .faq details{border-bottom:2px solid var(--line);padding:18px 0}
 .faq summary{font-family:var(--head);font-weight:700;font-size:18px;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:12px;list-style:none}
 .faq summary::-webkit-details-marker{display:none}
@@ -82,6 +182,9 @@ a:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,se
 .faq details[open] summary::before{content:"-"}
 .faq details p{color:var(--soft);margin:10px 0 0 28px;max-width:46em}
 
+/*
+   Two columns of different widths: 1.3 parts for the text, 1 part for the list.
+*/
 .split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px;align-items:start}
 .split p{margin:0 0 16px}
 .creds{margin:0;padding:0;list-style:none;display:grid;gap:14px}
@@ -97,6 +200,10 @@ a:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,se
 .posts p{margin:0;color:var(--soft)}
 
 /* contact + footer */
+/*
+   The contact section. The form is a grid with a 14px gap between fields;
+   border-radius:0 keeps the inputs square to match the pixel style.
+*/
 .contact{background:var(--bg);border-top:2px solid var(--blue);padding:76px 0 36px}
 .contact .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
 .contact .lead{color:var(--soft)}
@@ -113,19 +220,41 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap}
 @media(max-width:820px){.contact .grid2{grid-template-columns:minmax(0,1fr)}}
 
 /* portrait */
+/*
+   object-fit:cover crops a photo to fill its box without squashing it.
+*/
 .portrait{display:block;width:180px;height:225px;object-fit:cover;margin:0 0 22px;background:var(--panel);border:2px solid var(--blue);box-shadow:6px 6px 0 var(--yellow)}
 
+/*
+   ANIMATION 101. @keyframes describes the stages of an animation ("from"
+   invisible, "to" visible). The animation property then runs it on elements:
+   name, duration, timing and fill mode. "both" means "look like the first
+   frame before the animation starts, and stay on the last frame after it
+   ends". Each pixel's start time is set by animation-delay, written into
+   the SVG by hero_art.py, so the picture appears to draw itself.
+*/
 /* hero art: pixels that pop in */
 .art .px{opacity:0;animation:px-in .05s linear both}
 .art .art-pop{opacity:0;animation:px-in .05s linear both}
 .art .blink{animation:blink 1.1s steps(1) infinite}
 @keyframes px-in{from{opacity:0}to{opacity:1}}
 @keyframes blink{50%{opacity:0}}
+/*
+   Some people turn animations off in their operating system, often because
+   motion makes them feel unwell. prefers-reduced-motion detects that setting,
+   and these rules switch every animation off and show the finished pictures.
+*/
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.art .px,.art .art-pop{opacity:1}}
 @media(max-width:560px){.top .wrap{padding-top:12px;padding-bottom:4px;gap:6px}.top nav{gap:14px}.top nav a{font-size:14px}}
 
 .card p:last-child{margin-bottom:0}
 /* phones */
+/*
+   Phone layout. Everything in this block only applies on screens 600px wide
+   or less: tighter spacing, slightly smaller text and buttons that stretch.
+   :has() in the card rule means "a grid that has a card directly inside it".
+   scroll-snap makes a sideways swipe stop neatly at the start of each card.
+*/
 @media(max-width:600px){
  body{font-size:16px}
  .wrap{padding:0 20px}
@@ -171,6 +300,10 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap}
 .post-head .eyebrow{font-family:var(--pixel);font-size:10px;color:var(--blue);letter-spacing:.04em;line-height:1.9;margin:0 0 18px;text-transform:uppercase}
 .post-head .eyebrow a{text-decoration:none;color:var(--yellow)}
 .post-head .meta{color:var(--mute);font-size:15px;margin:16px 0 0}
+/*
+   .prose styles the text of blog posts. Lines around 70 characters long are
+   the most comfortable to read, hence the 760px maximum width.
+*/
 .prose{max-width:760px}
 .prose > *{max-width:100%}
 .prose p,.prose li{font-size:17.5px;line-height:1.75;color:#e4e4dc}
@@ -215,8 +348,35 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap}
 .mentor p:last-child{margin-bottom:0}
 
 /* home hero: three scenes on an 18 s loop (hero_art.diamonds_svg) */
+/*
+   The home page's three-scene loop (see diamonds_svg() in hero_art.py). Every
+   scene uses the same 18 s animation, "sc", which fades it in, holds it for
+   about a third of the cycle (to 31.5%) and fades it out by 33.3%. Scene 2
+   waits 6 s and scene 3 waits 12 s before starting, so they take turns.
+   Inside a scene, "pl" pieces pop in at their own delays and stay visible
+   until the scene is over. With reduced motion, only scene 1 is shown, still.
+*/
 .art .sc{opacity:0;animation:sc 18s linear infinite both}
 .art .pl{opacity:0;animation:pl 18s linear infinite both}
 @keyframes sc{0%{opacity:0}1.5%{opacity:1}31.5%{opacity:1}33.3%,100%{opacity:0}}
 @keyframes pl{0%{opacity:0}.4%{opacity:1}33%{opacity:1}33.4%,100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.art .sc1,.art .pl{opacity:1}}
+
+
+/*
+   Guide posts (like "Build your own website from scratch"): a TL;DR box at
+   the top, a small line of details under each level's banner, "save point"
+   callouts, and checklists whose bullets are empty pixel squares. The ::before
+   square is drawn with a border only, so it looks like a box waiting to be ticked.
+*/
+.prose .tldr{border:2px solid var(--yellow);background:var(--panel);padding:18px 22px 4px;margin:0 0 34px;box-shadow:5px 5px 0 var(--blue)}
+.prose .tldr .tag{font-family:var(--pixel);font-size:11px;color:var(--yellow);margin:0 0 12px;letter-spacing:.04em}
+.prose .level-meta{font-family:var(--pixel);font-size:10px;line-height:1.9;color:var(--mute);letter-spacing:.03em;margin:-8px 0 22px;text-transform:uppercase}
+.prose .save{border-left:4px solid var(--blue);background:var(--panel);padding:12px 16px;margin:8px 0 22px}
+.prose .save strong{color:var(--yellow)}
+.prose ul.check{list-style:none;padding-left:0}
+.prose ul.check li{position:relative;padding-left:30px}
+.prose ul.check li::before{content:"";position:absolute;left:0;top:.42em;width:14px;height:14px;border:2px solid var(--yellow)}
+.prose h2.session.interlude{background:var(--yellow);color:#141414;box-shadow:5px 5px 0 var(--blue)}
+/* A code block inside a list item shouldn't get the inline-code background: same specificity as .prose li code, and later in the file, so it wins. */
+.prose pre code{background:none;padding:0}
