@@ -221,6 +221,15 @@ git push -u origin main</code></pre></li>
 </ol>
 <p class="save"><strong>Save point:</strong> your test message lands in your inbox.</p>
 <p>Curious how it works? <code>site.js</code> walks through it line by line, including the hidden "honeypot" field that catches spam bots.</p>
+<h3>What if you run out?</h3>
+<p>Formspree emails you when you've used 50%, 75%, and 90% of your monthly messages, so it won't sneak up on you. Past the limit, new messages stop reaching your inbox until the count resets next month. If Formspree turns a message away, <code>site.js</code> shows the visitor your email address instead, so nobody hits a dead end.</p>
+<p>Honestly, 50 real messages a month would be a great problem to have. If you ever get there, pick one:</p>
+<ol>
+<li><strong>Upgrade Formspree.</strong> Nothing else changes. Same form, same code, a bigger monthly allowance.</li>
+<li><strong>Switch to another form service.</strong> There are several, and some have bigger free plans (check their current limits before you sign up). Most work the same way: paste their address into <code>FORM_ENDPOINT</code>. Some also ask you to add one hidden field with a key.</li>
+<li><strong>Use email instead.</strong> Set <code>FORM_ENDPOINT = ""</code>. The button then opens the visitor's email app with their message already written. No limits and no sign-ups, but it's clunky for people who only use email in a browser.</li>
+<li><strong>Do nothing.</strong> Your email address is already listed right next to the form, so people can always write to you directly.</li>
+</ol>
 
 <h2 class="session">Level 6: Your own domain (optional)</h2>
 <p class="level-meta">About 20 minutes of clicking, then up to a day of waiting · Costs: a yearly domain fee</p>
