@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1c1c1c">
+<title>Counting what matters: computer vision on messy, real-world video | Jacob Lower</title>
+<meta name="claude:search" content="Blog post: Notes from my guest lecture in a UVic computer vision course: why detecting objects frame by frame isn't enough, and what changes when the footage is real.">
+<meta name="description" content="Notes from my guest lecture in a UVic computer vision course: why detecting objects frame by frame isn't enough, and what changes when the footage is real.">
+<link rel="canonical" href="https://jwlower.ca/writing/counting-what-matters-messy-video/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Counting what matters: computer vision on messy, real-world video | Jacob Lower">
+<meta property="og:description" content="Notes from my guest lecture in a UVic computer vision course: why detecting objects frame by frame isn't enough, and what changes when the footage is real.">
+<meta property="og:url" content="https://jwlower.ca/writing/counting-what-matters-messy-video/">
+<meta name="geo.region" content="CA-BC">
+<meta name="geo.placename" content="Victoria">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../styles.css">
+
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Person",
+   "@id": "https://jwlower.ca/#jacob",
+   "name": "Jacob Lower",
+   "alternateName": "Jacob W. Lower",
+   "url": "https://jwlower.ca",
+   "jobTitle": "Software Developer, Applied Machine Learning",
+   "knowsAbout": [
+    "Data analytics",
+    "Data mining",
+    "Machine learning",
+    "Computer vision",
+    "Computer science",
+    "Python",
+    "Mathematics",
+    "Statistics",
+    "Signals and systems",
+    "Research and development funding"
+   ],
+   "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "Victoria",
+    "addressRegion": "BC",
+    "addressCountry": "CA"
+   },
+   "sameAs": [
+    "https://www.linkedin.com/in/jacob-lower-7850ba177/",
+    "https://github.com/jwlower",
+    "https://orcid.org/0009-0001-2280-5809",
+    "https://scholar.google.com/citations?user=PVTHdBIAAAAJ"
+   ],
+   "identifier": {
+    "@type": "PropertyValue",
+    "propertyID": "ORCID",
+    "value": "0009-0001-2280-5809"
+   },
+   "alumniOf": {
+    "@type": "CollegeOrUniversity",
+    "name": "University of Victoria"
+   },
+   "image": "https://jwlower.ca/img/jacob.jpg"
+  },
+  {
+   "@type": "BlogPosting",
+   "headline": "Counting what matters: computer vision on messy, real-world video",
+   "description": "Notes from my guest lecture in a UVic computer vision course: why detecting objects frame by frame isn't enough, and what changes when the footage is real.",
+   "author": {
+    "@id": "https://jwlower.ca/#jacob"
+   },
+   "datePublished": "2026-12-21",
+   "mainEntityOfPage": "https://jwlower.ca/writing/counting-what-matters-messy-video/",
+   "articleSection": "Talk notes",
+   "about": {
+    "@type": "Event",
+    "name": "Counting what matters: computer vision on messy, real-world video",
+    "startDate": "2026-03-03"
+   }
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="../../">JW LOWER</a><nav><a href="../../">Home</a><a href="../../consulting/">Consulting</a><a href="../../tutoring/">Tutoring</a><a href="../../writing/">Writing</a><a href="../../about/">About</a></nav></div></header>
+<article class="post">
+<section class="hero solo post-head"><div class="wrap"><div>
+<p class="eyebrow"><a href="../../writing/">Writing</a> / Talk notes</p>
+<h1>Counting what matters: computer vision on messy, real-world video</h1>
+<p class="meta">Talk given 3 March 2026 · Jacob Lower</p>
+</div></div></section>
+<section class="band"><div class="wrap prose">
+
+<p class="lede">In March, I gave a guest lecture in an upper-level computer vision course at the University of Victoria. The course covers the algorithms; I was there to talk about what happens when you point them at real footage. Two of the graduate researchers I've co-authored with joined to answer questions about their own work. These are the ideas I most wanted students to leave with.</p>
+
+<h2>Real video is not a benchmark</h2>
+<p>Course datasets are tidy: good lighting, centred objects, clean labels. Field video is the opposite. Cameras get wet, light changes by the minute, things are half out of frame, and the event you care about can be rare. A model that scores well on a benchmark can still struggle here, and the gap is usually in the data, not the architecture.</p>
+<p>The practical lesson: before tuning a model, look at a lot of the actual footage. Ten minutes of watching usually tells you more than ten hours of hyperparameter search.</p>
+
+<h2>Detection is not the same as counting</h2>
+<p>Students often assume that once you can detect an object in one frame, counting is easy: detect, then add up. In video, it isn't. The same object shows up in hundreds of frames, disappears behind something and comes back, or passes through without being the thing you need to count.</p>
+<p>That was the core of the <a href="https://doi.org/10.21428/d82e957c.1f26ea11">TrapCounter paper</a> (CRV 2025), which I co-authored with the UVic team. It counts fishing traps in video by combining three pieces:</p>
+<ol>
+<li><strong>Detection</strong> finds candidate objects in each frame.</li>
+<li><strong>Tracking</strong> links detections across frames, so one object counts once instead of hundreds of times.</li>
+<li><strong>Optical flow</strong> captures how things move, which helps tell an object that is actively in use from one that is just sitting in view.</li>
+</ol>
+<p>None of those pieces is new on its own. The value is in combining them to answer the question people actually ask, which is a count, not a box around an object.</p>
+
+<h2>Measure what the user cares about</h2>
+<p>A detector's accuracy and a count's accuracy are different numbers. If the end user needs a count per video, evaluate the count. It's easy to improve a model's score while the number people rely on stays the same, or gets worse.</p>
+
+<h2>Release your data when you can</h2>
+<p>The TrapCounter work came with a public dataset so others can test their methods on the same problem. If your course project or thesis builds a dataset, think about whether it can be shared. It makes the work more useful and much easier for others to build on.</p>
+
+<h2>Questions students asked</h2>
+<p>Most questions were about the gap between research and production: how much time goes into data versus models (most of it into data), and how you know when a model is "good enough" to put in front of people (when it saves them time without hiding errors they would otherwise catch).</p>
+
+<p class="note">If you're working on a computer vision problem with real-world video and want a second opinion, <a href="../../consulting/">I'm happy to take a look</a>.</p>
+
+</div></section>
+</article>
+<section class="contact" id="contact"><div class="wrap">
+<div class="grid2">
+<div>
+<h2>Get in touch</h2>
+<p class="lead">Tutoring question or a project idea? Tell me what you're working on and when you need it.</p>
+<ul class="direct">
+<li>Email: <a href="mailto:hello@jwlower.ca">hello@jwlower.ca</a></li>
+<li>LinkedIn: <a href="https://www.linkedin.com/in/jacob-lower-7850ba177/">linkedin.com/in/jacob-lower</a></li>
+<li>GitHub: <a href="https://github.com/jwlower">github.com/jwlower</a></li>
+<li>ORCID: <a href="https://orcid.org/0009-0001-2280-5809">0009-0001-2280-5809</a></li>
+<li>Google Scholar: <a href="https://scholar.google.com/citations?user=PVTHdBIAAAAJ">Jacob Lower</a></li>
+</ul>
+</div>
+<form class="ask" data-email="hello@jwlower.ca" action="https://formspree.io/f/xoewkbvv" method="POST">
+<label>Your name<input id="f-name" name="name" required autocomplete="name"></label>
+<label>Your email<input id="f-email" name="email" type="email" required autocomplete="email" inputmode="email"></label>
+<label>I'm interested in<select id="f-kind" name="interest"><option>Tutoring</option><option>Mentorship (pay what you can)</option><option>Consulting or a workshop</option><option>Something else</option></select></label>
+<label>Course, company, or project<input id="f-topic" name="topic"></label>
+<label>What do you need?<textarea id="f-msg" name="message" required></textarea></label>
+<input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<button class="btn" type="submit">Send message</button>
+<p class="sent" role="status" hidden></p>
+</form>
+</div>
+<footer><span>Jacob Lower · Victoria, BC · <a href="https://github.com/jwlower/jwlower-site">Built in the open: view the source</a></span><nav><a href="../../consulting/">Consulting</a><a href="../../tutoring/">Tutoring</a><a href="../../writing/">Writing</a><a href="../../about/">About</a></nav></footer>
+</div></section>
+<script src="../../site.js"></script>
+</body>
+</html>

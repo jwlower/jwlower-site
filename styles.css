@@ -153,3 +153,70 @@ footer nav{display:flex;gap:16px;flex-wrap:wrap}
 }
 .swipe-hint{display:none}
 @media(max-width:600px){.swipe-hint{display:block;font-family:var(--pixel);font-size:9px;color:var(--mute);margin:-6px 0 14px;letter-spacing:.04em}}
+
+/* testimonials */
+.quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;margin-top:30px}
+.quote{margin:0;background:var(--panel);border:2px solid var(--blue);box-shadow:6px 6px 0 var(--yellow);padding:30px 30px 26px;position:relative}
+.quote::before{content:"\201C";position:absolute;top:-15px;left:22px;font-family:var(--pixel);font-size:30px;color:var(--yellow);background:var(--bg);padding:0 8px;line-height:1;height:17px;overflow:hidden}
+.quote blockquote{margin:0}
+.quote p{margin:0;font-size:18px;line-height:1.65;color:var(--ink)}
+.quote figcaption{margin-top:20px;display:flex;flex-direction:column;gap:2px}
+.quote figcaption strong{font-family:var(--head);font-size:17px}
+.quote figcaption span{font-family:var(--pixel);font-size:9px;color:var(--blue);letter-spacing:.04em;line-height:1.9;text-transform:uppercase}
+@media(max-width:600px){.quote{padding:24px 20px 20px}.quote p{font-size:16.5px}}
+
+/* writing: post pages */
+.post-head h1::before{content:none}
+.post-head h1{font-size:clamp(30px,4.4vw,46px);max-width:22em}
+.post-head .eyebrow{font-family:var(--pixel);font-size:10px;color:var(--blue);letter-spacing:.04em;line-height:1.9;margin:0 0 18px;text-transform:uppercase}
+.post-head .eyebrow a{text-decoration:none;color:var(--yellow)}
+.post-head .meta{color:var(--mute);font-size:15px;margin:16px 0 0}
+.prose{max-width:760px}
+.prose > *{max-width:100%}
+.prose p,.prose li{font-size:17.5px;line-height:1.75;color:#e4e4dc}
+.prose p{margin:0 0 18px}
+.prose .lede{font-size:20px;line-height:1.65;color:var(--ink);border-left:4px solid var(--yellow);padding-left:18px;margin-bottom:34px}
+.prose h2{font-size:28px;margin:46px 0 16px;display:flex;align-items:flex-start;gap:12px}
+.prose h2::before{content:"";width:12px;height:12px;background:var(--yellow);box-shadow:3px 3px 0 var(--blue);flex:none;margin-top:.35em}
+.prose h3{font-size:21px;margin:30px 0 10px;color:var(--yellow)}
+.prose h2.session{font-family:var(--pixel);font-size:15px;line-height:1.7;background:var(--blue);color:#fff;padding:16px 20px;margin:64px 0 22px;box-shadow:5px 5px 0 var(--yellow)}
+.prose h2.session::before{display:none}
+.prose h4{font-size:18px;margin:26px 0 8px}
+.prose ul,.prose ol{padding-left:24px;margin:0 0 20px}
+.prose li{margin-bottom:8px}
+.prose a{color:var(--yellow)}
+.prose strong{color:var(--ink)}
+.prose table{width:100%;border-collapse:collapse;margin:8px 0 26px;font-size:15.5px;display:block;overflow-x:auto}
+.prose th,.prose td{border:1px solid #3a3a3a;padding:10px 12px;text-align:left;vertical-align:top}
+.prose th{background:var(--panel2);font-family:var(--head)}
+.prose pre{background:#0d0d0d;border:2px solid var(--blue);padding:18px 20px;overflow-x:auto;margin:0 0 22px;box-shadow:5px 5px 0 var(--yellow)}
+.prose code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14.5px}
+.prose p code,.prose li code{background:var(--panel2);padding:2px 6px}
+.prose pre code{color:#e6e6dc;line-height:1.6}
+.prose .figure{width:100%;height:auto;display:block;background:var(--panel);border:2px solid var(--blue);margin:10px 0 26px;padding:6px}
+.prose .katex-display{overflow-x:auto;overflow-y:hidden;padding:8px 0;margin:10px 0 22px}
+.prose .katex{font-size:1.08em}
+.prose details.answers{border:2px dashed #3d3d3d;padding:16px 20px;margin:0 0 28px;background:var(--panel)}
+.prose details.answers summary{cursor:pointer;font-family:var(--pixel);font-size:11px;color:var(--yellow);letter-spacing:.04em;min-height:32px;display:flex;align-items:center}
+.prose details.answers[open] summary{margin-bottom:14px}
+.prose .note{font-size:15.5px;color:var(--mute);border-top:2px solid var(--line);padding-top:18px;margin-top:40px}
+.posts.live h3 a{text-decoration:none}
+.posts.live li{transition:border-color .1s}
+.posts.live li:hover{border-color:var(--yellow)}
+@media(max-width:600px){.prose p,.prose li{font-size:16.5px}.prose .lede{font-size:18px}.prose h2{font-size:24px}.prose h2.session{font-size:12px}}
+.post-head{padding-bottom:8px}
+.post-head .wrap{max-width:808px}
+.post-head + .band{padding-top:28px}
+@media(max-width:600px){.prose .katex-display{font-size:.86em}}
+
+.mentor{margin-top:34px;border:2px solid var(--yellow);background:var(--panel);padding:22px 24px;box-shadow:5px 5px 0 var(--blue)}
+.mentor h3{color:var(--yellow);margin:0 0 10px;font-size:20px}
+.mentor p{margin:0 0 12px;max-width:68ch}
+.mentor p:last-child{margin-bottom:0}
+
+/* home hero: three scenes on an 18 s loop (hero_art.diamonds_svg) */
+.art .sc{opacity:0;animation:sc 18s linear infinite both}
+.art .pl{opacity:0;animation:pl 18s linear infinite both}
+@keyframes sc{0%{opacity:0}1.5%{opacity:1}31.5%{opacity:1}33.3%,100%{opacity:0}}
+@keyframes pl{0%{opacity:0}.4%{opacity:1}33%{opacity:1}33.4%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.art .sc1,.art .pl{opacity:1}}
