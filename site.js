@@ -82,3 +82,75 @@ for (const form of document.querySelectorAll("form.ask")) {
     }
   });
 }
+
+// Lie factor demo (only on the lie factor post).
+// The post has a small bar chart of 50 and 55 with a slider under it. Moving
+// the slider changes where the y-axis starts; we redraw the bars and work out
+// the lie factor again. With JavaScript off, the slider stays hidden and the
+// chart simply shows the honest version, so nothing looks broken.
+//
+// querySelector returns the first match, or null if there isn't one. On every
+// other page it's null, so the whole block is skipped.
+const demo = document.querySelector(".lf-demo");
+if (demo) {
+  const svg = demo.querySelector("svg");
+  // data-top="40" on the <svg> shows up here as svg.dataset.top, always as
+  // text. Number() turns each one into a number we can do maths with. The
+  // chart's geometry lives in one place (build/lesson_lie_factor.py), and
+  // this code reads it instead of repeating it.
+  const top = Number(svg.dataset.top);
+  const bottom = Number(svg.dataset.bottom);
+  const max = Number(svg.dataset.max);
+  const a = Number(svg.dataset.a);
+  const b = Number(svg.dataset.b);
+  const slider = demo.querySelector("#lf-base");
+  const output = demo.querySelector("#lf-base-out");
+  const readout = demo.querySelector(".lf-read");
+  // Each bar and its value label, found by the ids the build script gave them.
+  const bars = [
+    { value: a, rect: svg.querySelector("#lf-a"), label: svg.querySelector("#lf-a-val") },
+    { value: b, rect: svg.querySelector("#lf-b"), label: svg.querySelector("#lf-b-val") },
+  ];
+  const ticks = { lo: svg.querySelector("#lf-lo"), mid: svg.querySelector("#lf-mid") };
+
+  // Percent change, the same formula as change() in the Python file.
+  const change = (oldValue, newValue) => (newValue - oldValue) / oldValue;
+  // Shows a number as a whole percent with a sign, like "+250%".
+  const percent = (fraction) => `${fraction >= 0 ? "+" : "\u2212"}${Math.round(Math.abs(fraction) * 100)}%`;
+
+  const draw = () => {
+    const base = Number(slider.value);
+    // y(v) converts a data value into a screen position. SVG's y axis points
+    // down, so bigger values get smaller y numbers. The bar for value v is
+    // drawn from the axis (base) up to v, which is exactly where the
+    // exaggeration comes from.
+    const y = (v) => bottom - ((v - base) / (max - base)) * (bottom - top);
+    for (const bar of bars) {
+      bar.rect.setAttribute("y", y(bar.value));
+      bar.rect.setAttribute("height", bottom - y(bar.value));
+      bar.label.setAttribute("y", y(bar.value) - 10);
+    }
+    // The bottom tick shows where the axis now starts; the middle tick sits
+    // halfway between that and the top. toFixed(1) keeps one decimal place
+    // for values like 54.5.
+    const mid = (base + max) / 2;
+    ticks.lo.textContent = base;
+    ticks.mid.textContent = Number.isInteger(mid) ? mid : mid.toFixed(1);
+
+    const inData = change(a, b);
+    const inPicture = change(a - base, b - base);
+    const lieFactor = inPicture / inData;
+    output.textContent = base;
+    readout.textContent = `Data ${percent(inData)} \u00b7 Picture ${percent(inPicture)} \u00b7 Lie factor ${Number(lieFactor.toFixed(1))}`;
+    // classList.toggle(name, condition) adds the class when the condition is
+    // true and removes it when it's false. styles.css turns the bars yellow
+    // when the chart has the "lying" class (outside Tufte's 0.95 to 1.05).
+    svg.classList.toggle("lying", lieFactor > 1.05);
+  };
+
+  // "input" fires continuously while the slider is being dragged, so the
+  // chart updates live rather than only when you let go.
+  slider.addEventListener("input", draw);
+  demo.querySelector(".lf-controls").hidden = false;
+  draw();
+}

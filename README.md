@@ -15,11 +15,12 @@ jwlower-site/
 │   ├── build.py           # one Python script that writes every page
 │   ├── hero_art.py        # draws the pixel-art hero graphics with code
 │   ├── posts.py           # the blog posts, as a list of dictionaries
-│   └── lesson_fourier.py  # the free Fourier lesson plan and its figures
+│   ├── lesson_fourier.py  # the free Fourier lesson plan and its figures
+│   └── lesson_lie_factor.py  # the lie factor post and its charts
 ├── index.html             # generated pages (home, plus one folder per page)
 ├── consulting/  tutoring/  writing/  about/
 ├── styles.css             # all the styling, hand-written
-├── site.js                # the contact form, hand-written
+├── site.js                # the contact form and the lie factor slider, hand-written
 ├── img/                   # photos
 ├── sitemap.xml            # generated, tells search engines which pages exist
 ├── robots.txt             # generated, tells search engines they're welcome
@@ -95,6 +96,9 @@ A good order, if you're new to this:
    numbers, sine waves, and a confusion matrix.
 5. **`build/posts.py` and `build/lesson_fourier.py`.** How the blog posts are stored, and how the
    lesson plan's figures (a Fourier spectrum, a square wave, a sinc function) are plotted by hand.
+6. **`build/lesson_lie_factor.py` and the end of `site.js`.** Bar and line charts drawn from
+   scratch, a reusable `lie_factor()` function that computes every number shown on them, and a
+   slider that redraws a chart live in the browser.
 
 The comments are only comments: they don't change a single character of the generated pages.
 

@@ -11,6 +11,8 @@ $$ ... $$ (display) and \\( ... \\) (inline) render as equations.
 # lesson_fourier.py. "import BODY as FOURIER_BODY" brings in the variable BODY
 # from that file and gives it a clearer name here.
 from lesson_fourier import BODY as FOURIER_BODY
+# Same idea for the lie factor post, whose figures are drawn in lesson_lie_factor.py.
+from lesson_lie_factor import BODY as LIE_FACTOR_BODY
 
 # ---------------------------------------------------------------------------
 # Posts, newest first
@@ -28,6 +30,15 @@ from lesson_fourier import BODY as FOURIER_BODY
 # build.py. The newest post shows first automatically, because build.py sorts
 # by date.
 POSTS = [
+    {
+        "slug": "what-is-the-lie-factor",
+        "title": "What is the lie factor? A visual guide to charts that exaggerate",
+        "date": "2026-12-23",
+        "category": "Free resource",
+        "summary": "Tufte's lie factor in pictures: how to calculate it, the classic 14.8 example, a chart you can distort yourself, and the misleading tricks it can't catch.",
+        "math": False,
+        "body": LIE_FACTOR_BODY,
+    },
     {
         "slug": "build-your-own-website-from-scratch",
         "title": "Build your own website from scratch, one level at a time",
